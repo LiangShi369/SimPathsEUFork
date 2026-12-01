@@ -27,7 +27,8 @@ CONFIGS=(
   "alignment_02c_population_disability.yml"
   "alignment_02d_population_inschool.yml"
   "alignment_02e_population_retirement.yml"
-  "alignment_03_population_fertility_cohabitation.yml"
+  "alignment_02f_population_employment.yml"
+  "alignment_03_population_cohabitation_employment.yml"
   "alignment_04_population_fertility_cohabitation_employment.yml"
 )
 

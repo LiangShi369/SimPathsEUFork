@@ -80,6 +80,8 @@ public class DataParser {
 				//Refresh table
 				"DROP TABLE IF EXISTS " + inputFileName + " CASCADE;"
 				+ "CREATE TABLE " + inputFileName + " AS SELECT * FROM CSVREAD(\'" + inputFileLocation + "\');"
+				//demPartnerFirstYearFlag (Stata new_rel) as missing where the CSV lacks it (at present ES, real and training data)
+				+ "ALTER TABLE " + inputFileName + " ADD COLUMN IF NOT EXISTS demPartnerFirstYearFlag INT DEFAULT -9;"
 				+ "DROP TABLE IF EXISTS " + personTable + " CASCADE;"
 				+ "CREATE TABLE " + personTable + " AS (SELECT " + stringAppender(inputPersonColumnNamesSet) + " FROM " + inputFileName + ");"
 
@@ -208,8 +210,15 @@ public class DataParser {
 				+ "ALTER TABLE " + personTable + " DROP COLUMN wealthPrptyFlag;"
 				+ "ALTER TABLE " + personTable + " ALTER COLUMN dhh_owned_add RENAME TO wealthPrptyFlag;"
 
-				//SYSTEM : statInterviewYear / statCollectionWave / labHrsWorkWeek / yPersDispMonth — CSV column
-				//names already match JPA field names, no rename needed.
+				//Partnership in first year (Stata new_rel): 1 if the partnership formed this year, otherwise 0, or -9 for the
+				//unpartnered. Person holds it as a boolean, true for 1 only; the start-year Update copies it to New_rel_L1
+				+ "ALTER TABLE " + personTable + " ADD partner_first_year BOOLEAN DEFAULT FALSE NOT NULL;"
+				+ "UPDATE " + personTable + " SET partner_first_year = TRUE WHERE demPartnerFirstYearFlag = 1;"
+				+ "ALTER TABLE " + personTable + " DROP COLUMN demPartnerFirstYearFlag;"
+				+ "ALTER TABLE " + personTable + " ALTER COLUMN partner_first_year RENAME TO demPartnerFirstYearFlag;"
+
+				//labHrsWorkWeek / yPersDispMonth — CSV column names already match JPA field names, no rename needed.
+				//statInterviewYear / statCollectionWave stay in the table, but no Person field reads them.
 
 				+ "ALTER TABLE " + personTable + " ADD work_sector VARCHAR_IGNORECASE DEFAULT 'Private_Employee';"		//Here we assume by default that people are employed - this is because the MultiKeyMaps holding households have work_sector as a key, and cannot handle null values for work_sector. TODO: Need to check that this assumption is OK.
 				+ "ALTER TABLE " + personTable + " ALTER COLUMN idMother BIGINT;"

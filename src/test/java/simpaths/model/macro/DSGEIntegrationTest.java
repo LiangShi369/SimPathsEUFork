@@ -115,45 +115,31 @@ class DSGEIntegrationTest {
     }
 
     /**
-     * Test the full advanceRamseyTrend cycle: baseline set at initialization from
-     * quarter 0, so the first stepYear (quarters 0-3 average) already produces a
-     * small positive trend. Subsequent years produce growing trends.
+     * Each annual adjustment uses the mean of that year's four quarterly wages
+     * relative to the same quarter-zero wage, including after the first year.
      */
     @Test
     @EnabledIf("ramseyFilesExist")
     void testManagerRamseyWageTrendCycle() throws IOException {
         MacroModelManager manager = new MacroModelManager();
         manager.setUseRamseyTrend(true);
-        manager.setLogMacroState(true);
-
         manager.initializeRamseyTrend(PL_MODEL_PATH);
 
-        // Year 1: baseline set during initializeRamseyTrend from quarter 0.
-        // First stepYear() averages quarters 0-3, so trend should be small but
-        // potentially non-zero (could be positive or slightly negative depending
-        // on the path shape in the first year).
-        manager.advanceRamseyTrend();
-        double trend1 = manager.getCapitalDeepeningWageAdjustment();
-        assertTrue(Math.abs(trend1) < 2.0,
-                "First year trend should be small (baseline is quarter 0), got: " + trend1);
+        RamseyTrendModel trend = manager.getRamseyTrend();
+        double baselineWage = trend.getTrendAtQuarter(0).wage();
+        assertTrue(baselineWage > 0.0, "The handoff wage must be positive");
 
-        // Year 2: trend should grow
-        manager.advanceRamseyTrend();
-        double trend2 = manager.getCapitalDeepeningWageAdjustment();
-        assertTrue(trend2 > trend1, "Second year trend should exceed first year, got: " + trend2);
-        assertTrue(trend2 < 4.0, "Second year trend should be modest, got: " + trend2);
+        for (int year = 0; year < 5; year++) {
+            double totalWage = 0.0;
+            for (int quarter = 0; quarter < 4; quarter++) {
+                totalWage += trend.getTrendAtQuarter(year * 4 + quarter).wage();
+            }
+            double expected = (totalWage / (4.0 * baselineWage) - 1.0) * 100.0;
 
-        // Year 5: larger trend
-        manager.advanceRamseyTrend();
-        manager.advanceRamseyTrend();
-        manager.advanceRamseyTrend();
-        double trend5 = manager.getCapitalDeepeningWageAdjustment();
-        assertTrue(trend5 > trend2, "Trend should grow over time");
-
-        System.out.println("=== Manager Ramsey Trend ===");
-        System.out.printf("  Year 1: %+.4f%%\n", trend1);
-        System.out.printf("  Year 2: %+.4f%%\n", trend2);
-        System.out.printf("  Year 5: %+.4f%%\n", trend5);
+            manager.advanceRamseyTrend();
+            assertEquals(expected, manager.getCapitalDeepeningWageAdjustment(), 1e-10,
+                    "Annual wage adjustment in year " + (year + 1));
+        }
     }
 
     /**
