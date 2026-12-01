@@ -2287,31 +2287,20 @@ public class MacroModelManager {
      * on Ramsey {@code w_trend}.
      *
      * <p>The lookup mirrors the {@code RealWageGrowth} regressor in
-     * {@link Person} (including the {@code freezeWageGrowthForRamseyTrend}
-     * cap), so the exported series is literally the wage trend the SimPaths
+     * {@link Person} in recorder-only mode, so the exported series is the wage trend the SimPaths
      * wage equation consumes.</p>
      */
     private void populateExogenousWageTrend(int year) {
         if (simulationStartYear <= 0) {
             return;
         }
-        int yearLookup = effectiveWageGrowthYear(year);
-        int startLookup = effectiveWageGrowthYear(simulationStartYear);
-        Double idxNow = Parameters.getTimeSeriesIndex(yearLookup, UpratingCase.Earnings);
-        Double idxStart = Parameters.getTimeSeriesIndex(startLookup, UpratingCase.Earnings);
+        Double idxNow = Parameters.getTimeSeriesIndex(year, UpratingCase.Earnings);
+        Double idxStart = Parameters.getTimeSeriesIndex(simulationStartYear, UpratingCase.Earnings);
         if (idxNow == null || idxStart == null || idxStart == 0.0) {
             return;
         }
         double wTrendPct = (idxNow / idxStart - 1.0) * 100.0;
         currentRamseyTrends.put("w", wTrendPct);
-    }
-
-    private static int effectiveWageGrowthYear(int year) {
-        if (Parameters.freezeWageGrowthForRamseyTrend
-                && year > Parameters.wageGrowthLastInSampleYear) {
-            return Parameters.wageGrowthLastInSampleYear;
-        }
-        return year;
     }
 
     private void populateLabourCategoryMetrics(LaborSupplyAggregator.LaborSupplyAggregates aggregates) {

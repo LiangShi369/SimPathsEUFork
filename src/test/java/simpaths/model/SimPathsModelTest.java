@@ -38,6 +38,21 @@ class SimPathsModelTest {
         assertFalse(model.getMm_macroModel().usesDsge());
     }
 
+    @Test
+    void testWageGrowthRegressorYearForRetrospectiveRuns() {
+        SimPathsModel model = new SimPathsModel(Country.PL, 2011);
+        model.setYear(2014);
+
+        model.setMm_macroModel(MacroModelMode.OFF);
+        assertEquals(2014, model.wageGrowthRegressorYear());
+        model.setMm_macroModel(MacroModelMode.DSGE);
+        assertEquals(2014, model.wageGrowthRegressorYear());
+        model.setMm_macroModel(MacroModelMode.RAMSEY);
+        assertEquals(2011, model.wageGrowthRegressorYear());
+        model.setMm_macroModel(MacroModelMode.RAMSEY_DSGE);
+        assertEquals(2011, model.wageGrowthRegressorYear());
+    }
+
     /**
      * getProcessed() runs a read-only transaction; closing the EntityManager while that
      * transaction is still active defers the physical close, so a missing commit leaks one

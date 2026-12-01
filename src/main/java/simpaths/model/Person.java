@@ -3406,11 +3406,7 @@ public class Person implements EventListener, IDoubleSource, IIntSource, Weight,
                 return 0.;
             }
             case RealWageGrowth -> { // Note: the values provided to the wage regression must be rebased to 2015, the default BASE_PRICE_YEAR.
-                // When Ramsey supplies the secular wage trend, freeze this index at the last
-                // in-sample year so the trend is not double-counted (see Parameters).
-                int wageGrowthYear = getYear();
-                if (Parameters.freezeWageGrowthForRamseyTrend && wageGrowthYear > Parameters.wageGrowthLastInSampleYear)
-                    wageGrowthYear = Parameters.wageGrowthLastInSampleYear;
+                int wageGrowthYear = model == null ? getYear() : model.wageGrowthRegressorYear();
                 return 100*Parameters.getTimeSeriesIndex(wageGrowthYear, UpratingCase.Earnings); //wage estimates use WageGrowth upscaled to 100 base
             }
             case RealGDPGrowth -> {

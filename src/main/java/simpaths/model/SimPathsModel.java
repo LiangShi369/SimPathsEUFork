@@ -414,10 +414,6 @@ public class SimPathsModel extends AbstractSimulationManager implements EventLis
         macroManager.setRecorderOnlyMode(!mm_macroModel.isOn() && mm_useMacroPathRecorder);
         macroManager.setLogMacroState(mm_macroLogging.logsState());
         macroManager.setVerboseMacroLogging(mm_macroLogging.isVerbose());
-        // Freeze the exogenous WageGrowth index out of sample only when the Ramsey layer is
-        // the secular wage source; otherwise the Ramsey trend double-counts it. The modes
-        // without a Ramsey layer (off, dsge) keep the index as-is.
-        Parameters.freezeWageGrowthForRamseyTrend = mm_macroModel.usesRamseyTrend();
         macroManager.setDsgeShockScenario(mm_dsgeShockScenario);
         macroManager.setRamseyScenario(mm_ramseyScenario);
         macroManager.setMacroBundleDir(mm_macroBundleDir);
@@ -2714,6 +2710,11 @@ public class SimPathsModel extends AbstractSimulationManager implements EventLis
 
     public int getYear() {
         return year;
+    }
+
+    int wageGrowthRegressorYear() {
+        // Ramsey supplies the wage trend from the handoff onward, including in retrospective runs.
+        return mm_macroModel.usesRamseyTrend() ? startYear : year;
     }
 
 //	public Integer getMinRetireAgeMales() {
